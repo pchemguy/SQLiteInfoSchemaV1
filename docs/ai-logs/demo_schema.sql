@@ -2,6 +2,12 @@
 
 ATTACH ':memory:' AS demodb;
 
+
+--------------------------------------------------------------------------------
+---------------------------------- TABLES --------------------------------------
+--------------------------------------------------------------------------------
+
+
 DROP VIEW IF EXISTS demodb.views_demo;
 DROP VIEW IF EXISTS demodb.tables_demo;
 
@@ -12,6 +18,7 @@ DROP TABLE IF EXISTS demodb.modules_demo;
 DROP TABLE IF EXISTS demodb.compile_options_demo;
 DROP TABLE IF EXISTS demodb.config_demo;
 
+
 -- CONFIG
 
 CREATE TABLE demodb.config_demo (
@@ -21,6 +28,7 @@ CREATE TABLE demodb.config_demo (
 ) STRICT;
 
 INSERT INTO demodb.config_demo(property, value) VALUES ('hide_system', 1);
+
 
 -- FUNCTIONS
 
@@ -38,10 +46,14 @@ CREATE TABLE demodb.functions_demo (
     innocuous           GENERATED ALWAYS AS (iif(flags & 0x000200000, 'True', 'False')) VIRTUAL
 );
 
-INSERT INTO demodb.functions_demo(id, name, builtin, type, enc, narg, flags)
-SELECT rowid AS id, name, builtin, type, enc, narg, flags
+INSERT INTO demodb.functions_demo(name, builtin, type, enc, narg, flags)
+SELECT name, builtin, type, enc, narg, flags
 FROM pragma_function_list
 ORDER BY builtin, name, narg;
+
+CREATE INDEX demodb.functions_demo_name_sys ON functions_demo(name) WHERE builtin = 1;
+CREATE INDEX demodb.functions_demo_name_ext ON functions_demo(name) WHERE builtin = 0;
+
 
 -- PRAGMAS
 
@@ -52,6 +64,7 @@ CREATE TABLE demodb.pragmas_demo (
 INSERT INTO demodb.pragmas_demo(name)
 SELECT name FROM pragma_pragma_list ORDER BY name;
 
+
 -- COLLATIONS
 
 CREATE TABLE demodb.collations_demo (
@@ -60,6 +73,7 @@ CREATE TABLE demodb.collations_demo (
 
 INSERT INTO demodb.collations_demo(name)
 SELECT name FROM pragma_collation_list ORDER BY name;
+
 
 -- MODULES
 
@@ -73,6 +87,7 @@ FROM pragma_module_list
 WHERE name NOT GLOB 'pragma_*'
 ORDER BY name;
 
+
 -- COMPILE OPTIONS
 
 CREATE TABLE demodb.compile_options_demo (
@@ -81,15 +96,27 @@ CREATE TABLE demodb.compile_options_demo (
     value ANY
 ) STRICT;
 
-INSERT INTO demodb.compile_options_demo(id, name, value)
+INSERT INTO demodb.compile_options_demo(name, value)
 SELECT
-    id,
     iif(pos, substr(name, 1, pos - 1), name) AS name,
     iif(pos, substr(name, pos + 1), NULL) AS value
 FROM (
-    SELECT rowid AS id, compile_options AS name, instr(compile_options, '=') AS pos
+    SELECT compile_options AS name, instr(compile_options, '=') AS pos
     FROM pragma_compile_options
-) AS raw;
+) AS raw
+ORDER BY name;
+
+--------------------------------------------------------------------------------
+---------------------------------- VIEWS ---------------------------------------
+--------------------------------------------------------------------------------
+
+
+-- SCHEMA
+
+CREATE VIEW demodb.schema_demo AS
+SELECT s.type, s.name, s.tbl_name, s.sql
+FROM demodb.sqlite_schema AS s
+
 
 -- TABLES
 
@@ -108,6 +135,7 @@ WHERE p.schema = 'demodb' AND s.type = 'table'
   )
 ORDER BY p.type, p.name;
 
+
 -- VIEWS
 
 CREATE VIEW demodb.views_demo AS
@@ -116,6 +144,7 @@ FROM pragma_table_list AS p
 JOIN demodb.sqlite_schema AS s ON p.name = s.name
 WHERE p.schema = 'demodb' AND s.type = 'view' 
 ORDER BY p.type, p.name;
+
 
 -- TABLE COLUMNS
 
