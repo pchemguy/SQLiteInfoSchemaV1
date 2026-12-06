@@ -70,3 +70,61 @@ FROM is__main_sqlite_schema
 WHERE type='trigger'
 ORDER BY name
 ```
+
+```sql
+CREATE TABLE IF NOT EXISTS x (a INTEGER PRIMARY KEY AUTOINCREMENT UNIQUE);
+SELECT * FROM sqlite_master;
+
+CREATE TABLE "~config" (property TEXT PRIMARY KEY, value TEXT);
+DELETE FROM "~config";
+INSERT INTO "~config"(property, value) VALUES ('hide_system', 0);
+
+SELECT name, sql
+FROM sqlite_schema
+WHERE type='table'
+  AND iif(
+        (SELECT value FROM "~config" WHERE property = 'hide_system'),
+        name NOT GLOB 'sqlite_*',
+        1
+      )
+ORDER BY name;
+```
+
+```sql
+SELECT p.name, p.ncol, p.wr, p.strict, s.sql
+FROM pragma_table_list AS p, information_schema.sqlite_master AS s
+WHERE p.schema = 'information_schema'
+  AND (s.type, s.name)  = ('view', p.name)
+ORDER BY p.name;
+
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM pragma_table_list AS p, information_schema.sqlite_master AS s
+WHERE p.schema = 'information_schema'
+  AND (s.type, s.name)  = ('table', p.name)
+ORDER BY p.type, p.name;
+```
+
+
+
+
+```sql
+SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
+FROM pragma_table_list AS p, <schema>.sqlite_master AS s
+WHERE p.schema = '<schema>'
+  AND (s.type, s.name)  = ('table', p.name)
+  AND (
+    (SELECT value FROM "~config" WHERE property = 'hide_system') IS 0 OR
+    p.name NOT GLOB 'sqlite_*'
+  )
+ORDER BY p.type, p.name;
+
+SELECT p.name, p.ncol, p.wr, p.strict, s.sql
+FROM pragma_table_list AS p, <schema>.sqlite_master AS s
+WHERE p.schema = '<schema>'
+  AND (s.type, s.name)  = ('view', p.name)
+  AND (
+    (SELECT value FROM "~config" WHERE property = 'hide_system') IS 0 OR
+    p.name NOT GLOB 'sqlite_*'
+  )
+ORDER BY p.name;
+```
