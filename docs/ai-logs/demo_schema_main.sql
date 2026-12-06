@@ -5,9 +5,9 @@ DROP VIEW IF EXISTS main.schema_main;
 DROP VIEW IF EXISTS main.tables_main;
 DROP VIEW IF EXISTS main.views_main;
 
+DROP VIEW IF EXISTS main.databases_demo;
 DROP VIEW IF EXISTS main.collations_demo;
 DROP VIEW IF EXISTS main.compile_options_demo;
-DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
@@ -129,14 +129,27 @@ ORDER BY s.type, s.tbl_name, s.name;
 -- COLLATIONS
 
 CREATE VIEW main.collations_demo AS
-SELECT name FROM main."~collations_main";
+SELECT name FROM pragma_collation_list ORDER BY name;
 
 
 -- COMPILE OPTIONS
 
 CREATE VIEW main.compile_options_demo AS
-SELECT name, value FROM main."~compile_options_main"
+SELECT
+    iif(pos, substr(name, 1, pos - 1), name) AS name,
+    iif(pos, substr(name, pos + 1), NULL) AS value
+FROM (
+    SELECT compile_options AS name, instr(compile_options, '=') AS pos
+    FROM pragma_compile_options
+) AS raw
 ORDER BY name;
+
+
+-- DATABASES
+
+CREATE VIEW main.databases_demo AS
+SELECT seq, name, file FROM pragma_database_list
+ORDER BY seq;
 
 
 -- TABLES
