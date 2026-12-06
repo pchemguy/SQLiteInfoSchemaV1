@@ -184,12 +184,22 @@ ORDER BY seq;
 
 -- STATS
 
-CREATE VIEW main.stats_demo AS
-SELECT 'sqlite_version' AS name, sqlite_version() AS value
-UNION ALL
-SELECT 'source_id', sqlite_source_id()
-UNION ALL
-SELECT 'schema_version', schema_version FROM pragma_schema_version
+CREATE VIEW main.stats_demo (name, value) AS
+          SELECT 'sqlite_version' AS name, sqlite_version() AS value
+UNION ALL SELECT 'source_id', sqlite_source_id()
+UNION ALL SELECT 'schema_version', schema_version FROM pragma_schema_version
+UNION ALL SELECT 'application_id', application_id FROM pragma_application_id
+UNION ALL SELECT 'user_version', user_version FROM pragma_user_version
+UNION ALL SELECT 'journal_mode', journal_mode FROM pragma_journal_mode
+UNION ALL SELECT 'databases', count(*) FROM pragma_database_list
+UNION ALL SELECT 'functions_distinct', count(DISTINCT name) FROM pragma_function_list
+UNION ALL SELECT 'collations', count(*) FROM pragma_collation_list
+UNION ALL SELECT 'modules', count(*) FROM pragma_module_list WHERE name NOT GLOB 'pragma_*'
+UNION ALL SELECT 'pragmas', count(*) FROM pragma_pragma_list
+UNION ALL SELECT 'compile_options', count(*) FROM pragma_compile_options
+UNION ALL SELECT * FROM (
+    SELECT s.type || iif(s.type <> 'index', 's', 'es') AS name, count(*) AS value
+    FROM main.sqlite_schema AS s GROUP BY s.type ORDER BY s.type);
 
 
 -- TABLES
