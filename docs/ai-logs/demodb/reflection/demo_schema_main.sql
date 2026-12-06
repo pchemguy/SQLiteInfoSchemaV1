@@ -17,8 +17,8 @@ DROP VIEW IF EXISTS main.views_demo;
 DROP VIEW IF EXISTS main.views_columns_demo;
 DROP VIEW IF EXISTS main.indexes_demo;
 DROP VIEW IF EXISTS main.triggers_demo;
+DROP VIEW IF EXISTS main.fkeys_demo;
 
-DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 
@@ -279,3 +279,15 @@ FROM
 	pragma_index_list(tidx.tbl_name) AS il,
 	main.sqlite_schema AS s
 WHERE s.name = il.name;
+
+
+-- FOREIGN KEYS
+
+CREATE VIEW main.fkeys_demo AS
+SELECT t.tbl_name AS src_table, json_group_array(fk."from" ORDER BY fk.seq) AS src_cols,
+	   fk."table" AS dst_table, json_group_array(fk."to"   ORDER BY fk.seq) AS dst_cols,
+	   fk.on_update, fk.on_delete, fk.id AS fk_id
+FROM main.tables_demo AS t,
+	 pragma_foreign_key_list(t.tbl_name) AS fk
+GROUP BY src_table, fk_id
+ORDER BY src_table, dst_table;
