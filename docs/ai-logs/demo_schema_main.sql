@@ -4,12 +4,19 @@
 DROP VIEW IF EXISTS main.views_main;
 DROP VIEW IF EXISTS main.tables_main;
 
-DROP TABLE IF EXISTS main.functions_main;
-DROP TABLE IF EXISTS main.pragmas_main;
-DROP TABLE IF EXISTS main.collations_main;
-DROP TABLE IF EXISTS main.modules_main;
-DROP TABLE IF EXISTS main.compile_options_main;
-DROP TABLE IF EXISTS main.config_main;
+DROP VIEW IF EXISTS main.collations_demo;
+DROP VIEW IF EXISTS main.compile_options_demo_demo;
+DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main._demo;
+
+DROP TABLE IF EXISTS main."~functions_main";
+DROP TABLE IF EXISTS main."~pragmas_main";
+DROP TABLE IF EXISTS main."~collations_main";
+DROP TABLE IF EXISTS main."~modules_main";
+DROP TABLE IF EXISTS main."~compile_options_main";
+DROP TABLE IF EXISTS main."~config_main";
 
 
 --------------------------------------------------------------------------------
@@ -19,18 +26,18 @@ DROP TABLE IF EXISTS main.config_main;
 
 -- CONFIG
 
-CREATE TABLE main.config_main (
+CREATE TABLE main."~config_main" (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     property TEXT COLLATE NOCASE NOT NULL UNIQUE CHECK (length(property) > 0),
     value    ANY
 ) STRICT;
 
-INSERT INTO main.config_main(property, value) VALUES ('hide_system', 1);
+INSERT INTO main."~config_main"(property, value) VALUES ('hide_system', 1);
 
 
 -- FUNCTIONS
 
-CREATE TABLE main.functions_main (
+CREATE TABLE main."~functions_main" (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     name                TEXT COLLATE NOCASE NOT NULL CHECK (typeof(name) = 'text'),
     builtin             INTEGER NOT NULL CHECK (builtin IN (0, 1)),
@@ -44,42 +51,42 @@ CREATE TABLE main.functions_main (
     innocuous           GENERATED ALWAYS AS (iif(flags & 0x000200000, 'True', 'False')) VIRTUAL
 );
 
-INSERT INTO main.functions_main(name, builtin, type, enc, narg, flags)
+INSERT INTO main."~functions_main"(name, builtin, type, enc, narg, flags)
 SELECT name, builtin, type, enc, narg, flags
 FROM pragma_function_list
 ORDER BY builtin, name, narg;
 
-CREATE INDEX main.functions_main_name_sys ON functions_main(name) WHERE builtin = 1;
-CREATE INDEX main.functions_main_name_ext ON functions_main(name) WHERE builtin = 0;
+CREATE INDEX main."~functions_main_name_sys" ON "~functions_main"(name) WHERE builtin = 1;
+CREATE INDEX main."~functions_main_name_ext" ON "~functions_main"(name) WHERE builtin = 0;
 
 
 -- PRAGMAS
 
-CREATE TABLE main.pragmas_main (
+CREATE TABLE main."~pragmas_main" (
     name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
 ) WITHOUT ROWID, STRICT;
 
-INSERT INTO main.pragmas_main(name)
+INSERT INTO main."~pragmas_main"(name)
 SELECT name FROM pragma_pragma_list ORDER BY name;
 
 
 -- COLLATIONS
 
-CREATE TABLE main.collations_main (
+CREATE TABLE main."~collations_main" (
     name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
 ) WITHOUT ROWID, STRICT;
 
-INSERT INTO main.collations_main(name)
+INSERT INTO main."~collations_main"(name)
 SELECT name FROM pragma_collation_list ORDER BY name;
 
 
 -- MODULES
 
-CREATE TABLE main.modules_main (
+CREATE TABLE main."~modules_main" (
     name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
 ) WITHOUT ROWID, STRICT;
 
-INSERT INTO main.modules_main(name)
+INSERT INTO main."~modules_main"(name)
 SELECT name
 FROM pragma_module_list
 WHERE name NOT GLOB 'pragma_*'
@@ -88,13 +95,13 @@ ORDER BY name;
 
 -- COMPILE OPTIONS
 
-CREATE TABLE main.compile_options_main (
+CREATE TABLE main."~compile_options_main" (
     id    INTEGER PRIMARY KEY AUTOINCREMENT,
     name  TEXT COLLATE NOCASE NOT NULL UNIQUE CHECK (length(name) > 0),
     value ANY
 ) STRICT;
 
-INSERT INTO main.compile_options_main(name, value)
+INSERT INTO main."~compile_options_main"(name, value)
 SELECT
     iif(pos, substr(name, 1, pos - 1), name) AS name,
     iif(pos, substr(name, pos + 1), NULL) AS value
@@ -115,13 +122,20 @@ ORDER BY name;
 CREATE VIEW main.schema_main AS
 SELECT s.type, s.name, s.tbl_name, s.sql
 FROM main.sqlite_schema AS s
+ORDER BY s.type, s.tbl_name, s.name;
 
 
 -- COLLATIONS
 
 CREATE VIEW main.collations_demo AS
-SELECT s.type, s.name, s.tbl_name, s.sql
-FROM main.collations_main AS s
+SELECT name FROM main."~collations_main";
+
+
+-- COMPILE OPTIONS
+
+CREATE VIEW main.compile_options_demo AS
+SELECT name, value FROM main."~compile_options_main"
+ORDER BY name;
 
 
 -- TABLES
