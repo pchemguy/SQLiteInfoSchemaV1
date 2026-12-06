@@ -8,11 +8,14 @@ DROP VIEW IF EXISTS main.modules_demo;
 DROP VIEW IF EXISTS main.pragmas_demo;
 
 DROP VIEW IF EXISTS main.main_schema_demo;
+DROP VIEW IF EXISTS main.stats_demo;
 
 DROP VIEW IF EXISTS main.databases_demo;
 DROP VIEW IF EXISTS main.tables_demo;
 DROP VIEW IF EXISTS main.views_demo;
 
+DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 
@@ -177,6 +180,16 @@ SELECT name FROM pragma_pragma_list ORDER BY name;
 CREATE VIEW main.databases_demo AS
 SELECT seq, name, file FROM pragma_database_list
 ORDER BY seq;
+
+
+-- STATS
+
+CREATE VIEW main.stats_demo AS
+SELECT 'sqlite_version' AS name, sqlite_version() AS value
+UNION ALL
+SELECT 'source_id', sqlite_source_id()
+UNION ALL
+SELECT 'schema_version', schema_version FROM pragma_schema_version
 
 
 -- TABLES
