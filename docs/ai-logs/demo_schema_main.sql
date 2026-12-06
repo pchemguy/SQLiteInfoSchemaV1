@@ -1,14 +1,18 @@
 -- DEMO Schema
 
 
-DROP VIEW IF EXISTS main.schema_main;
-DROP VIEW IF EXISTS main.tables_main;
-DROP VIEW IF EXISTS main.views_main;
-
-DROP VIEW IF EXISTS main.databases_demo;
 DROP VIEW IF EXISTS main.collations_demo;
 DROP VIEW IF EXISTS main.compile_options_demo;
-DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main.functions_demo;
+DROP VIEW IF EXISTS main.modules_demo;
+DROP VIEW IF EXISTS main.pragmas_demo;
+
+DROP VIEW IF EXISTS main.main_schema_demo;
+
+DROP VIEW IF EXISTS main.databases_demo;
+DROP VIEW IF EXISTS main.tables_demo;
+DROP VIEW IF EXISTS main.views_demo;
+
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 
@@ -36,6 +40,35 @@ CREATE TABLE main."~config_main" (
 INSERT INTO main."~config_main"(property, value) VALUES ('hide_system', 1);
 
 
+-- COLLATIONS
+
+CREATE TABLE main."~collations_main" (
+    name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
+) WITHOUT ROWID, STRICT;
+
+INSERT INTO main."~collations_main"(name)
+SELECT name FROM pragma_collation_list ORDER BY name;
+
+
+-- COMPILE OPTIONS
+
+CREATE TABLE main."~compile_options_main" (
+    id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    name  TEXT COLLATE NOCASE NOT NULL UNIQUE CHECK (length(name) > 0),
+    value ANY
+) STRICT;
+
+INSERT INTO main."~compile_options_main"(name, value)
+SELECT
+    iif(pos, substr(name, 1, pos - 1), name) AS name,
+    iif(pos, substr(name, pos + 1), NULL) AS value
+FROM (
+    SELECT compile_options AS name, instr(compile_options, '=') AS pos
+    FROM pragma_compile_options
+) AS raw
+ORDER BY name;
+
+
 -- FUNCTIONS
 
 CREATE TABLE main."~functions_main" (
@@ -61,26 +94,6 @@ CREATE INDEX main."~functions_main_name_sys" ON "~functions_main"(name) WHERE bu
 CREATE INDEX main."~functions_main_name_ext" ON "~functions_main"(name) WHERE builtin = 0;
 
 
--- PRAGMAS
-
-CREATE TABLE main."~pragmas_main" (
-    name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
-) WITHOUT ROWID, STRICT;
-
-INSERT INTO main."~pragmas_main"(name)
-SELECT name FROM pragma_pragma_list ORDER BY name;
-
-
--- COLLATIONS
-
-CREATE TABLE main."~collations_main" (
-    name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
-) WITHOUT ROWID, STRICT;
-
-INSERT INTO main."~collations_main"(name)
-SELECT name FROM pragma_collation_list ORDER BY name;
-
-
 -- MODULES
 
 CREATE TABLE main."~modules_main" (
@@ -94,23 +107,14 @@ WHERE name NOT GLOB 'pragma_*'
 ORDER BY name;
 
 
--- COMPILE OPTIONS
+-- PRAGMAS
 
-CREATE TABLE main."~compile_options_main" (
-    id    INTEGER PRIMARY KEY AUTOINCREMENT,
-    name  TEXT COLLATE NOCASE NOT NULL UNIQUE CHECK (length(name) > 0),
-    value ANY
-) STRICT;
+CREATE TABLE main."~pragmas_main" (
+    name TEXT PRIMARY KEY COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
+) WITHOUT ROWID, STRICT;
 
-INSERT INTO main."~compile_options_main"(name, value)
-SELECT
-    iif(pos, substr(name, 1, pos - 1), name) AS name,
-    iif(pos, substr(name, pos + 1), NULL) AS value
-FROM (
-    SELECT compile_options AS name, instr(compile_options, '=') AS pos
-    FROM pragma_compile_options
-) AS raw
-ORDER BY name;
+INSERT INTO main."~pragmas_main"(name)
+SELECT name FROM pragma_pragma_list ORDER BY name;
 
 
 --------------------------------------------------------------------------------
@@ -120,7 +124,7 @@ ORDER BY name;
 
 -- SCHEMA
 
-CREATE VIEW main.schema_main AS
+CREATE VIEW main.main_schema_demo AS
 SELECT s.type, s.name, s.tbl_name, s.sql
 FROM main.sqlite_schema AS s
 ORDER BY s.type, s.tbl_name, s.name;
@@ -145,6 +149,29 @@ FROM (
 ORDER BY name;
 
 
+-- FUNCTIONS
+
+CREATE VIEW main.functions_demo AS
+SELECT name, builtin, type, enc, narg, flags
+FROM pragma_function_list
+ORDER BY builtin, name, narg;
+
+
+-- MODULES
+
+CREATE VIEW main.modules_demo AS
+SELECT name
+FROM pragma_module_list
+WHERE name NOT GLOB 'pragma_*'
+ORDER BY name;
+
+
+-- PRAGMAS
+
+CREATE VIEW main.pragmas_demo AS
+SELECT name FROM pragma_pragma_list ORDER BY name;
+
+
 -- DATABASES
 
 CREATE VIEW main.databases_demo AS
@@ -154,7 +181,7 @@ ORDER BY seq;
 
 -- TABLES
 
-CREATE VIEW main.tables_main AS
+CREATE VIEW main.tables_demo AS
 SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
 FROM pragma_table_list AS p
 JOIN main.sqlite_schema AS s ON p.name = s.name
@@ -172,7 +199,7 @@ ORDER BY p.type, p.name;
 
 -- VIEWS
 
-CREATE VIEW main.views_main AS
+CREATE VIEW main.views_demo AS
 SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
 FROM pragma_table_list AS p
 JOIN main.sqlite_schema AS s ON p.name = s.name
