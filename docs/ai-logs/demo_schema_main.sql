@@ -12,10 +12,10 @@ DROP VIEW IF EXISTS main.stats_demo;
 
 DROP VIEW IF EXISTS main.databases_demo;
 DROP VIEW IF EXISTS main.tables_demo;
+DROP VIEW IF EXISTS main.tables_columns_demo;
 DROP VIEW IF EXISTS main.views_demo;
+DROP VIEW IF EXISTS main.views_columns_demo;
 
-DROP VIEW IF EXISTS main._demo;
-DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 
@@ -82,10 +82,10 @@ CREATE TABLE main.functions_main (
     enc                 TEXT COLLATE NOCASE NOT NULL CHECK (enc IN ('utf8')),
     narg                INTEGER NOT NULL CHECK (typeof(narg) = 'integer'),
     flags               INTEGER NOT NULL CHECK (typeof(flags) = 'integer' AND flags >= 0),
-    determenistic       GENERATED ALWAYS AS (iif(flags & 0x000000800, 'True', 'False')) VIRTUAL,
-    directonly          GENERATED ALWAYS AS (iif(flags & 0x000080000, 'True', 'False')) VIRTUAL,
-    subtype             GENERATED ALWAYS AS (iif(flags & 0x000100000, 'True', 'False')) VIRTUAL,
-    innocuous           GENERATED ALWAYS AS (iif(flags & 0x000200000, 'True', 'False')) VIRTUAL
+    determenistic       TEXT COLLATE NOCASE NOT NULL GENERATED ALWAYS AS (iif(flags & 0x000000800, 'True', 'False')) VIRTUAL,
+    directonly          TEXT COLLATE NOCASE NOT NULL GENERATED ALWAYS AS (iif(flags & 0x000080000, 'True', 'False')) VIRTUAL,
+    subtype             TEXT COLLATE NOCASE NOT NULL GENERATED ALWAYS AS (iif(flags & 0x000100000, 'True', 'False')) VIRTUAL,
+    innocuous           TEXT COLLATE NOCASE NOT NULL GENERATED ALWAYS AS (iif(flags & 0x000200000, 'True', 'False')) VIRTUAL
 );
 
 INSERT INTO main.functions_main(name, builtin, type, enc, narg, flags)
@@ -220,6 +220,20 @@ WHERE p.schema = 'main' AND s.type = 'table'
 ORDER BY p.type, s.tbl_name;
 
 
+-- TABLE COLUMNS
+
+CREATE VIEW main.tables_columns_demo AS
+SELECT t.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
+       CASE c.hidden
+           WHEN 0 THEN 'normal'
+           WHEN 1 THEN 'hidden'
+           WHEN 2 THEN 'dynamic'
+           WHEN 1 THEN 'stored'
+           ELSE        NULL
+       END AS hidden
+FROM main.tables_demo AS t, pragma_table_xinfo(t.tbl_name) AS c;
+
+
 -- VIEWS
 
 CREATE VIEW main.views_demo AS
@@ -230,5 +244,17 @@ WHERE p.schema = 'main' AND s.type = 'view'
 ORDER BY p.type, s.tbl_name;
 
 
--- TABLE COLUMNS
+-- VIEW COLUMNS
+
+CREATE VIEW main.views_columns_demo AS
+SELECT v.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
+       CASE c.hidden
+           WHEN 0 THEN 'normal'
+           WHEN 1 THEN 'hidden'
+           WHEN 2 THEN 'dynamic'
+           WHEN 1 THEN 'stored'
+           ELSE        NULL
+       END AS hidden
+FROM main.views_demo AS v, pragma_table_xinfo(v.tbl_name) AS c;
+
 
