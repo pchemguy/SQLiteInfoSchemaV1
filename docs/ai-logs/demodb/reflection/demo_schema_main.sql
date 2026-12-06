@@ -15,7 +15,10 @@ DROP VIEW IF EXISTS main.tables_demo;
 DROP VIEW IF EXISTS main.tables_columns_demo;
 DROP VIEW IF EXISTS main.views_demo;
 DROP VIEW IF EXISTS main.views_columns_demo;
+DROP VIEW IF EXISTS main.triggers_demo;
 
+DROP VIEW IF EXISTS main._demo;
+DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 
@@ -258,3 +261,10 @@ SELECT v.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
 FROM main.views_demo AS v, pragma_table_xinfo(v.tbl_name) AS c;
 
 
+-- TRIGGERS
+
+CREATE VIEW main.triggers_demo AS
+SELECT s.name, s.tbl_name, s.sql
+FROM main.sqlite_schema AS s
+WHERE s.type = 'trigger' 
+ORDER BY s.tbl_name, s.name;
