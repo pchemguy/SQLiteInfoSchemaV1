@@ -15,9 +15,9 @@ DROP VIEW IF EXISTS main.tables_demo;
 DROP VIEW IF EXISTS main.tables_columns_demo;
 DROP VIEW IF EXISTS main.views_demo;
 DROP VIEW IF EXISTS main.views_columns_demo;
+DROP VIEW IF EXISTS main.indexes_demo;
 DROP VIEW IF EXISTS main.triggers_demo;
 
-DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
@@ -268,3 +268,14 @@ SELECT s.name, s.tbl_name, s.sql
 FROM main.sqlite_schema AS s
 WHERE s.type = 'trigger' 
 ORDER BY s.tbl_name, s.name;
+
+
+-- INDEXES
+
+CREATE VIEW main.indexes_demo AS
+SELECT il.seq, il.name, tidx.tbl_name, il."unique", il.origin, il.partial, s.sql
+FROM
+	(SELECT tbl_name FROM main.sqlite_schema WHERE type = 'index' GROUP BY tbl_name) AS tidx,
+	pragma_index_list(tidx.tbl_name) AS il,
+	main.sqlite_schema AS s
+WHERE s.name = il.name;
