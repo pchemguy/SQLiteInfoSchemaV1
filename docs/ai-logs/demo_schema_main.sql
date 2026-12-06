@@ -1,11 +1,12 @@
 -- DEMO Schema
 
 
-DROP VIEW IF EXISTS main.views_main;
+DROP VIEW IF EXISTS main.schema_main;
 DROP VIEW IF EXISTS main.tables_main;
+DROP VIEW IF EXISTS main.views_main;
 
 DROP VIEW IF EXISTS main.collations_demo;
-DROP VIEW IF EXISTS main.compile_options_demo_demo;
+DROP VIEW IF EXISTS main.compile_options_demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
 DROP VIEW IF EXISTS main._demo;
@@ -158,10 +159,10 @@ ORDER BY p.type, p.name;
 
 -- VIEWS
 
-CREATE VIEW demodb.views_demo AS
+CREATE VIEW main.views_main AS
 SELECT p.name, p.type, p.ncol, p.wr, p.strict, s.sql
 FROM pragma_table_list AS p
-JOIN demodb.sqlite_schema AS s ON p.name = s.name
+JOIN main.sqlite_schema AS s ON p.name = s.name
 WHERE p.schema = 'demodb' AND s.type = 'view' 
 ORDER BY p.type, p.name;
 
