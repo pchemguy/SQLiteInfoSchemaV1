@@ -1,5 +1,4 @@
--- Run fts5.sql after this script when the SQLite connection provides FTS5.
-DROP VIEW IF EXISTS collection_picture_paths;
+DROP VIEW  IF EXISTS collection_picture_paths;
 DROP TABLE IF EXISTS collections_pictures;
 DROP TABLE IF EXISTS collections;
 DROP TABLE IF EXISTS pictures;
@@ -14,7 +13,7 @@ CREATE TABLE pictures (
 	ext         TEXT COLLATE NOCASE NOT NULL CHECK (length(ext) > 0),
     handle_type TEXT COLLATE NOCASE,
     handle      TEXT COLLATE NOCASE UNIQUE,
-	timestamp   TEXT COLLATE NOCASE ,
+	timestamp   TEXT COLLATE NOCASE,
     ascii_id    TEXT NOT NULL UNIQUE COLLATE BINARY
                 GENERATED ALWAYS AS (printf('%016x', id)) VIRTUAL,
     path        TEXT COLLATE NOCASE NOT NULL UNIQUE
@@ -42,6 +41,7 @@ END;
 -- SQLite triggers cannot assign to NEW. Redirect only rows that need a rewrite.
 -- The BEFORE INSERT rowid placeholder -1 requests an automatic id here.
 -- Read redirected rows with SELECT. They are outside the outer INSERT's RETURNING.
+
 CREATE TRIGGER pictures__normalize_insert
 BEFORE INSERT ON pictures
 WHEN (NEW.disk, NEW.parent_path, NEW.ext) IS NOT (
@@ -52,7 +52,7 @@ WHEN (NEW.disk, NEW.parent_path, NEW.ext) IS NOT (
 BEGIN
     INSERT INTO pictures (id, disk, parent_path, name, ext, handle_type, handle, timestamp)
     VALUES (
-        NULLIF(NEW.id, -1),
+        nullif(NEW.id, -1),
         rtrim(NEW.disk, '/' || char(92)),
         trim(replace(NEW.parent_path, char(92), '/'), '/'),
         NEW.name,
@@ -86,11 +86,13 @@ CREATE TABLE collections_pictures (
 CREATE INDEX collections_pictures__disk_parent_path_name_ext
        ON collections_pictures (disk, parent_path, name, ext);
 
+
 CREATE VIEW collection_picture_paths AS
 SELECT cp.collection, cp.disk, cp.parent_path, cp.name, cp.ext,
        p.path, p.name || '.' || p.ext AS file_name
 FROM collections_pictures AS cp
 JOIN pictures AS p USING (disk, parent_path, name, ext);
+
 
 CREATE TRIGGER collection_picture_paths__delete
 INSTEAD OF DELETE ON collection_picture_paths
@@ -99,3 +101,7 @@ BEGIN
     WHERE (collection, disk, parent_path, name, ext)
         = (OLD.collection, OLD.disk, OLD.parent_path, OLD.name, OLD.ext);
 END;
+
+
+DROP TABLE IF EXISTS pictures_fts;
+CREATE VIRTUAL TABLE pictures_fts USING fts5(caption);
