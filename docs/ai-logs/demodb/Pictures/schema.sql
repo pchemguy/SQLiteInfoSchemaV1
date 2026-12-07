@@ -1,3 +1,5 @@
+-- Run fts5.sql after this script when the SQLite connection provides FTS5.
+DROP VIEW IF EXISTS collection_picture_paths;
 DROP TABLE IF EXISTS collections_pictures;
 DROP TABLE IF EXISTS collections;
 DROP TABLE IF EXISTS pictures;
@@ -7,41 +9,19 @@ CREATE TABLE pictures (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
 	disk        TEXT COLLATE NOCASE NOT NULL DEFAULT (''),
 	parent_path TEXT COLLATE NOCASE NOT NULL DEFAULT (''),
-	name        TEXT COLLATE NOCASE NOT NULL CHECK (length(name) > 0)
-					CHECK (
-						NOT instr(name, ':') AND
-						NOT instr(name, ',') AND
-						NOT instr(name, '"') AND
-						NOT instr(name, '/') AND
-						NOT instr(name, char(0x5C)) AND -- '\'
-						NOT instr(name, char(0x0A)) AND
-						NOT instr(name, char(0x0D)) AND
-						NOT instr(name, char(0x09)) AND
-						length(name) > 0
-					),
+	name        TEXT COLLATE NOCASE NOT NULL
+	            CHECK (length(name) > 0 AND instr(name, '/') = 0 AND instr(name, char(92)) = 0),
 	ext         TEXT COLLATE NOCASE NOT NULL CHECK (length(ext) > 0),
     handle_type TEXT COLLATE NOCASE,
     handle      TEXT COLLATE NOCASE UNIQUE,
 	timestamp   TEXT COLLATE NOCASE ,
     ascii_id    TEXT NOT NULL UNIQUE COLLATE BINARY
-					GENERATED ALWAYS AS (
-						char(
-							(abs(id) >> 8 * 7) & 255,
-							(abs(id) >> 8 * 6) & 255,
-							(abs(id) >> 8 * 5) & 255,
-							(abs(id) >> 8 * 4) & 255,
-							(abs(id) >> 8 * 3) & 255,
-							(abs(id) >> 8 * 2) & 255,
-							(abs(id) >> 8 * 1) & 255,
-							(abs(id) >> 8 * 0) & 255
-						)
-					) VIRTUAL,
+                GENERATED ALWAYS AS (printf('%016x', id)) VIRTUAL,
     path        TEXT COLLATE NOCASE NOT NULL UNIQUE
-					GENERATED ALWAYS AS (
-						disk || '/' 
-				        ||  iif(parent_path <> '', parent_path || '/', '') 
-				        || "name" || '.' || ext 
-					) STORED,
+                GENERATED ALWAYS AS (
+                    disk || '/' || iif(parent_path <> '', parent_path || '/', '')
+                    || name || '.' || ext
+                ) STORED,
     CHECK (
 		handle IS NOT NULL AND handle_type IS NOT NULL OR
 		handle IS NULL AND handle_type IS NULL
@@ -51,6 +31,38 @@ CREATE TABLE pictures (
 
 CREATE UNIQUE INDEX pictures__handle_type_handle ON pictures (handle_type, handle)
        WHERE handle_type IS NOT NULL AND handle IS NOT NULL;
+
+CREATE TRIGGER pictures__validate_insert_name
+BEFORE INSERT ON pictures
+WHEN instr(NEW.name, '/') > 0 OR instr(NEW.name, char(92)) > 0
+BEGIN
+    SELECT RAISE(ABORT, 'picture name must not contain slashes');
+END;
+
+-- SQLite triggers cannot assign to NEW. Redirect only rows that need a rewrite.
+-- The BEFORE INSERT rowid placeholder -1 requests an automatic id here.
+-- Read redirected rows with SELECT. They are outside the outer INSERT's RETURNING.
+CREATE TRIGGER pictures__normalize_insert
+BEFORE INSERT ON pictures
+WHEN (NEW.disk, NEW.parent_path, NEW.ext) IS NOT (
+    rtrim(NEW.disk, '/' || char(92)),
+    trim(replace(NEW.parent_path, char(92), '/'), '/') COLLATE BINARY,
+    ltrim(NEW.ext, '.')
+)
+BEGIN
+    INSERT INTO pictures (id, disk, parent_path, name, ext, handle_type, handle, timestamp)
+    VALUES (
+        NULLIF(NEW.id, -1),
+        rtrim(NEW.disk, '/' || char(92)),
+        trim(replace(NEW.parent_path, char(92), '/'), '/'),
+        NEW.name,
+        ltrim(NEW.ext, '.'),
+        NEW.handle_type,
+        NEW.handle,
+        NEW.timestamp
+    );
+    SELECT RAISE(IGNORE);
+END;
 
 
 CREATE TABLE collections (
@@ -73,3 +85,17 @@ CREATE TABLE collections_pictures (
 
 CREATE INDEX collections_pictures__disk_parent_path_name_ext
        ON collections_pictures (disk, parent_path, name, ext);
+
+CREATE VIEW collection_picture_paths AS
+SELECT cp.collection, cp.disk, cp.parent_path, cp.name, cp.ext,
+       p.path, p.name || '.' || p.ext AS file_name
+FROM collections_pictures AS cp
+JOIN pictures AS p USING (disk, parent_path, name, ext);
+
+CREATE TRIGGER collection_picture_paths__delete
+INSTEAD OF DELETE ON collection_picture_paths
+BEGIN
+    DELETE FROM collections_pictures
+    WHERE (collection, disk, parent_path, name, ext)
+        = (OLD.collection, OLD.disk, OLD.parent_path, OLD.name, OLD.ext);
+END;
