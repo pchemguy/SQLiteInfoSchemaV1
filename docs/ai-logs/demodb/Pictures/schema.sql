@@ -38,7 +38,9 @@ CREATE TABLE pictures (
 					) VIRTUAL,
     path        TEXT COLLATE NOCASE NOT NULL UNIQUE
 					GENERATED ALWAYS AS (
-						disk || '/' ||  iif(parent_path <> '', parent_path || '/', '') || '/' || "name"
+						disk || '/' 
+				        ||  iif(parent_path <> '', parent_path || '/', '') 
+				        || "name" || '.' || ext 
 					) STORED,
     CHECK (
 		handle IS NOT NULL AND handle_type IS NOT NULL OR
@@ -64,9 +66,10 @@ CREATE TABLE collections_pictures (
 	ext         TEXT COLLATE NOCASE NOT NULL,
 	PRIMARY KEY (collection, disk, parent_path, name, ext),
 	CONSTRAINT pictures__disk_parent_path_name_ext 
-	    FOREIGN KEY (disk, parent_path, name, ext) REFERENCES pictures
+	    FOREIGN KEY (disk, parent_path, name, ext)
+	    REFERENCES pictures(disk, parent_path, name, ext)
 	    ON UPDATE CASCADE ON DELETE RESTRICT
 ) WITHOUT ROWID;
 
 CREATE INDEX collections_pictures__disk_parent_path_name_ext
-       ON collections_pictures (collection, disk, parent_path, name, ext);
+       ON collections_pictures (disk, parent_path, name, ext);
