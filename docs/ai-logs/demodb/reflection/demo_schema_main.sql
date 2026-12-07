@@ -231,7 +231,7 @@ SELECT t.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
            WHEN 0 THEN 'normal'
            WHEN 1 THEN 'hidden'
            WHEN 2 THEN 'dynamic'
-           WHEN 1 THEN 'stored'
+           WHEN 3 THEN 'stored'
            ELSE        NULL
        END AS hidden
 FROM main.tables_demo AS t, pragma_table_xinfo(t.tbl_name) AS c;
@@ -240,7 +240,7 @@ FROM main.tables_demo AS t, pragma_table_xinfo(t.tbl_name) AS c;
 -- VIEWS
 
 CREATE VIEW main.views_demo AS
-SELECT s.tbl_name, p.type, p.ncol, p.wr, p.strict, s.sql
+SELECT s.tbl_name, p.type, p.ncol, NULL AS wr, NULL AS strict, s.sql
 FROM pragma_table_list AS p
 JOIN main.sqlite_schema AS s ON p.name = s.name
 WHERE p.schema = 'main' AND s.type = 'view' 
@@ -250,14 +250,7 @@ ORDER BY p.type, s.tbl_name;
 -- VIEW COLUMNS
 
 CREATE VIEW main.views_columns_demo AS
-SELECT v.tbl_name, c.cid, c.name, c.type, c."notnull", c.dflt_value, c.pk,
-       CASE c.hidden
-           WHEN 0 THEN 'normal'
-           WHEN 1 THEN 'hidden'
-           WHEN 2 THEN 'dynamic'
-           WHEN 1 THEN 'stored'
-           ELSE        NULL
-       END AS hidden
+SELECT v.tbl_name, c.cid, c.name, c.type, NULL AS "notnull", c.dflt_value, NULL AS pk, NULL AS hidden
 FROM main.views_demo AS v, pragma_table_xinfo(v.tbl_name) AS c;
 
 
