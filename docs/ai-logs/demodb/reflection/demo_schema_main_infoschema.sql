@@ -32,14 +32,6 @@ CREATE TABLE main.config_demo (
 INSERT INTO main.config_demo(property, value) VALUES ('hide_system', 1);
 
 
--- SCHEMA
-
-CREATE VIEW main.main_schema_demo AS
-SELECT s.type, s.name, s.tbl_name, s.sql
-FROM main.sqlite_schema AS s
-ORDER BY s.type, s.tbl_name, s.name;
-
-
 -- COLLATIONS
 
 CREATE VIEW main.collations_demo AS
@@ -87,6 +79,14 @@ SELECT name FROM pragma_pragma_list ORDER BY name;
 CREATE VIEW main.databases_demo AS
 SELECT seq, name, file FROM pragma_database_list
 ORDER BY seq;
+
+
+-- SCHEMA
+
+CREATE VIEW main.main_schema_demo AS
+SELECT s.type, s.name, s.tbl_name, s.sql
+FROM main.sqlite_schema AS s
+ORDER BY s.type, s.tbl_name, s.name;
 
 
 -- STATS
