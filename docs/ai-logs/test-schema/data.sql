@@ -1,4 +1,5 @@
 -- Load after schema.sql. Seed pictures use demo/YYYY/subject directories.
+
 PRAGMA foreign_keys = ON;
 
 BEGIN;
@@ -40,6 +41,7 @@ WHERE NOT EXISTS (
 ORDER BY year, subject, shot;
 
 -- Each picture belongs to the year and subject in its directory.
+
 INSERT INTO collections_pictures (collection, disk, parent_path, name, ext)
 SELECT c.name, p.disk, p.parent_path, p.name, p.ext
 FROM pictures AS p
