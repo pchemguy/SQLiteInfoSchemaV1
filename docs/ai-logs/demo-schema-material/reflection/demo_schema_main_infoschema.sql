@@ -219,3 +219,16 @@ FROM main.tables_demo AS t,
 	 pragma_foreign_key_list(t.tbl_name) AS fk
 GROUP BY src_table, fk_id
 ORDER BY src_table, dst_table;
+
+
+-- FOREIGN KEY SOURCE INDEXES
+
+CREATE VIEW main.fkey_src_indexes_demo AS
+SELECT
+    f.src_table, f.src_cols,
+    i.name AS candidate_index, i.columns AS index_columns
+FROM main.fkeys_demo AS f
+LEFT JOIN main.indexes_demo AS i
+ON f.src_table = i.tbl_name AND substr(f.src_cols, 1, length(f.src_cols) - 1) = 
+                                substr(i.columns,  1, length(f.src_cols) - 1)
+ORDER BY f.src_table, i.name, f.src_cols;
