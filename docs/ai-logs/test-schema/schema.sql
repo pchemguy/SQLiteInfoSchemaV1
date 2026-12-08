@@ -2,6 +2,12 @@ DROP VIEW  IF EXISTS collection_picture_paths;
 DROP TABLE IF EXISTS collections_pictures;
 DROP TABLE IF EXISTS collections;
 DROP TABLE IF EXISTS pictures;
+DROP TABLE IF EXISTS handle_types;
+
+
+CREATE TABLE handle_types (
+    name TEXT PRIMARY KEY DESC ON CONFLICT FAIL COLLATE NOCASE NOT NULL
+) WITHOUT ROWID, STRICT;
 
 
 CREATE TABLE pictures (
@@ -11,7 +17,7 @@ CREATE TABLE pictures (
 	name        TEXT COLLATE NOCASE NOT NULL
 	            CHECK (length(name) > 0 AND instr(name, '/') = 0 AND instr(name, char(92)) = 0),
 	ext         TEXT COLLATE NOCASE NOT NULL CHECK (length(ext) > 0),
-    handle_type TEXT COLLATE NOCASE,
+    handle_type TEXT COLLATE NOCASE REFERENCES handle_types,
     handle      TEXT COLLATE NOCASE UNIQUE,
 	timestamp   TEXT COLLATE NOCASE,
     ascii_id    TEXT NOT NULL UNIQUE COLLATE BINARY
@@ -85,6 +91,9 @@ CREATE TABLE collections_pictures (
 
 CREATE INDEX collections_pictures__disk_parent_path_name_ext
        ON collections_pictures (disk, parent_path, name, ext);
+
+CREATE UNIQUE INDEX collections_pictures__disk_parent_path_name_ext_collection
+       ON collections_pictures (disk, parent_path, name, ext, collection);
 
 
 CREATE VIEW collection_picture_paths AS
