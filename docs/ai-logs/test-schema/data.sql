@@ -1,9 +1,5 @@
 -- Load after schema.sql. Seed pictures use demo/YYYY/subject directories.
 
-PRAGMA foreign_keys = ON;
-
-BEGIN;
-
 INSERT INTO collections (name)
 VALUES ('Architecture'), ('Coast'), ('Forest'), ('Mountains'), ('Wildlife'),
        ('2021'), ('2022'), ('2023'), ('2024'), ('2025')
@@ -51,5 +47,3 @@ ON c.name IN (substr(p.parent_path, 6, 4), substr(p.parent_path, 11))
 WHERE p.parent_path GLOB 'demo/202[1-5]/*'
   AND p.name IN ('demo-overview', 'demo-detail')
 ON CONFLICT (collection, disk, parent_path, name, ext) DO NOTHING;
-
-COMMIT;
