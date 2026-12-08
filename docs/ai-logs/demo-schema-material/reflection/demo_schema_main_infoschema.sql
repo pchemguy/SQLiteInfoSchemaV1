@@ -202,9 +202,8 @@ WITH
         SELECT i.tbl_name, i.name, i."unique", i.origin, i.partial,
                i.columns, i."desc", i.coll, ss.sql
         FROM index_nosql AS i
-        JOIN main.main_schema_demo AS ss
-        ON ss.name = i.name
-        WHERE ss.type = 'index'
+        LEFT JOIN main.main_schema_demo AS ss
+        ON ss.name = i.name AND ss.type = 'index'
         ORDER BY i.tbl_name, i.name
     )
 SELECT * FROM indexes;
