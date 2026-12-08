@@ -112,7 +112,7 @@ ORDER BY p.type, s.tbl_name;
 
 CREATE VIEW main.tables_nosqlite__demo AS
 SELECT * FROM main.tables__demo AS t
-WHERE t.name NOT GLOB 'sqlite_*'
+WHERE t.tbl_name NOT GLOB 'sqlite_*'
 ORDER BY t.type, t.tbl_name;
 
 
