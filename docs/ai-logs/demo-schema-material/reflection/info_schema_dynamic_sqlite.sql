@@ -7,17 +7,21 @@ DROP VIEW IF EXISTS main.functions__demo;
 DROP VIEW IF EXISTS main.modules__demo;
 DROP VIEW IF EXISTS main.pragmas__demo;
 
-DROP VIEW IF EXISTS main.main_schema__demo;
 DROP VIEW IF EXISTS main.stats__demo;
 
-DROP VIEW IF EXISTS main.databases__demo;
-DROP VIEW IF EXISTS main.tables__demo;
+DROP VIEW IF EXISTS main.tables_nosqlite__demo;
 DROP VIEW IF EXISTS main.tables_columns__demo;
-DROP VIEW IF EXISTS main.views__demo;
+DROP VIEW IF EXISTS main.tables__demo;
 DROP VIEW IF EXISTS main.views_columns__demo;
-DROP VIEW IF EXISTS main.indexes__demo;
+DROP VIEW IF EXISTS main.views__demo;
 DROP VIEW IF EXISTS main.triggers__demo;
+DROP VIEW IF EXISTS main.fkey_src_indexes__demo;
+DROP VIEW IF EXISTS main.indexes_nosqlite__demo;
+DROP VIEW IF EXISTS main.indexes__demo;
 DROP VIEW IF EXISTS main.fkeys__demo;
+
+DROP VIEW IF EXISTS main.databases__demo;
+DROP VIEW IF EXISTS main.main_schema__demo;
 
 DROP TABLE IF EXISTS main.config__demo;
 
