@@ -185,16 +185,16 @@ WITH
     index_columns AS (
         SELECT
 			il.tbl_name, il.name, il."unique", il.origin, il.partial,
-			p.name AS columns, p.cid, p."desc", p.coll
+			p.name AS columns, p.seqno, p."desc", p.coll
         FROM index_list AS il, pragma_index_xinfo(il.name) AS p
 		WHERE p."key" = 1
         ORDER BY il.tbl_name, p.name, p.seqno
     ),
     index_nosql AS (
         SELECT ic.tbl_name, ic.name, ic."unique", ic.origin, ic.partial,
-               json_group_array(ic.columns ORDER BY cid) AS columns,
-               json_group_array(ic."desc" ORDER BY cid) AS "desc",
-               json_group_array(ic.coll ORDER BY cid) AS coll
+               json_group_array(ic.columns ORDER BY seqno) AS columns,
+               json_group_array(ic."desc" ORDER BY seqno) AS "desc",
+               json_group_array(ic.coll ORDER BY seqno) AS coll
         FROM index_columns AS ic
         GROUP BY name
     ),
