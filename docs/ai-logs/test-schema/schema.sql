@@ -2,12 +2,19 @@ DROP VIEW  IF EXISTS collection_picture_paths;
 DROP TABLE IF EXISTS collections_pictures;
 DROP TABLE IF EXISTS collections;
 DROP TABLE IF EXISTS pictures;
+DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS handle_types;
 
 
 CREATE TABLE handle_types (
     name TEXT PRIMARY KEY DESC ON CONFLICT FAIL COLLATE NOCASE NOT NULL
 ) WITHOUT ROWID, STRICT;
+
+
+CREATE TABLE sources (
+	id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT COLLATE NOCASE NOT NULL UNIQUE
+) STRICT;
 
 
 CREATE TABLE pictures (
@@ -19,6 +26,7 @@ CREATE TABLE pictures (
 	ext         TEXT COLLATE NOCASE NOT NULL CHECK (length(ext) > 0),
     handle_type TEXT COLLATE NOCASE REFERENCES handle_types,
     handle      TEXT COLLATE NOCASE UNIQUE,
+    source      TEXT COLLATE NOCASE REFERENCES sources(name),
 	timestamp   TEXT COLLATE NOCASE,
     ascii_id    TEXT NOT NULL UNIQUE COLLATE BINARY
                 GENERATED ALWAYS AS (printf('%016x', id)) VIRTUAL,
