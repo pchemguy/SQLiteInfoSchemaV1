@@ -170,12 +170,44 @@ ORDER BY s.tbl_name, s.name;
 -- INDEXES
 
 CREATE VIEW main.indexes_demo AS
-SELECT il.seq, il.name, tidx.tbl_name, il."unique", il.origin, il.partial, s.sql
-FROM
-	(SELECT tbl_name FROM main.sqlite_schema WHERE type = 'index' GROUP BY tbl_name) AS tidx,
-	pragma_index_list(tidx.tbl_name) AS il,
-	main.sqlite_schema AS s
-WHERE s.name = il.name;
+WITH
+    index_list AS (
+        SELECT t.tbl_name, p.name, p."unique", p.origin, p.partial
+        FROM
+			main.tables_demo AS t,
+			pragma_index_list(t.tbl_name) AS p
+        WHERE EXISTS (
+                  SELECT 1 FROM main.config_demo AS c
+                  WHERE c.property = 'hide_system' AND value IN (0, '0')
+              )
+           OR p.name NOT GLOB 'sqlite_*'
+    ),
+    index_columns AS (
+        SELECT
+			il.tbl_name, il.name, il."unique", il.origin, il.partial,
+			p.name AS columns, p.cid, p."desc", p.coll
+        FROM index_list AS il, pragma_index_xinfo(il.name) AS p
+		WHERE p."key" = 1
+        ORDER BY il.tbl_name, p.name, p.seqno
+    ),
+    index_nosql AS (
+        SELECT ic.tbl_name, ic.name, ic."unique", ic.origin, ic.partial,
+               json_group_array(ic.columns ORDER BY cid) AS columns,
+               json_group_array(ic."desc" ORDER BY cid) AS "desc",
+               json_group_array(ic.coll ORDER BY cid) AS coll
+        FROM index_columns AS ic
+        GROUP BY name
+    ),
+    indexes AS (
+        SELECT i.tbl_name, i.name, i."unique", i.origin, i.partial,
+               i.columns, i."desc", i.coll, ss.sql
+        FROM index_nosql AS i
+        JOIN main.main_schema_demo AS ss
+        ON ss.name = i.name
+        WHERE ss.type = 'index'
+        ORDER BY i.tbl_name, i.name
+    )
+SELECT * FROM indexes;
 
 
 -- FOREIGN KEYS
