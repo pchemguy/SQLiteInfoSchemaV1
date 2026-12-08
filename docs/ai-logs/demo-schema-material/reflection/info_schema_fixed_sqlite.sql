@@ -165,11 +165,6 @@ WITH
         FROM
 			main.tables__demo AS t,
 			pragma_index_list(t.tbl_name) AS p
-        WHERE EXISTS (
-                  SELECT 1 FROM main.config__demo AS c
-                  WHERE c.property = 'hide_system' AND value IN (0, '0')
-              )
-           OR p.name NOT GLOB 'sqlite_*'
     ),
     index_columns AS (
         SELECT
