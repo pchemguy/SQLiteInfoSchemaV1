@@ -81,7 +81,7 @@ SELECT seq, name, file FROM pragma_database_list
 ORDER BY seq;
 
 
--- SCHEMA
+-- MAIN SCHEMA
 
 CREATE VIEW main.main_schema__demo AS
 SELECT s.type, s.name, s.tbl_name, s.sql
